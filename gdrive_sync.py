@@ -275,9 +275,17 @@ def epub_to_txt(epub_path, txt_path):
     with open(txt_path, 'w', encoding='utf-8') as f:
         f.write('\n\n'.join(text_content))
 
+def _pdf_to_text_pymupdf(pdf_path):
+    """Fallback extractor: MuPDF repairs broken xref tables / bad streams."""
+    import pymupdf
+    with pymupdf.open(str(pdf_path)) as doc:
+        if doc.needs_pass and not doc.authenticate(""):
+            raise BookProcessingError("PDF is password-protected and could not be opened with a blank password")
+        return [page.get_text() or "" for page in doc]
+
 def pdf_to_txt(pdf_path, txt_path):
     try:
-        reader = PdfReader(pdf_path)
+        reader = PdfReader(pdf_path, strict=False)
         if reader.is_encrypted:
             # Only ever try a blank/empty user password (e.g. PDFs that
             # restrict printing/editing but don't actually password-protect
@@ -291,10 +299,17 @@ def pdf_to_txt(pdf_path, txt_path):
         text_content = [page.extract_text() or "" for page in reader.pages]
     except BookProcessingError:
         raise
-    except DependencyError as e:
-        raise BookProcessingError(f"PDF requires a missing dependency to decode: {e}") from e
-    except PyPdfError as e:
-        raise BookProcessingError(f"invalid/corrupt PDF structure: {e}") from e
+    except (DependencyError, PyPdfError, Exception) as e:
+        # pypdf cannot read some damaged PDFs (e.g. "unexpected header
+        # b'startxre'", bad content streams); retry with MuPDF.
+        try:
+            text_content = _pdf_to_text_pymupdf(pdf_path)
+        except BookProcessingError:
+            raise
+        except Exception as e2:
+            raise BookProcessingError(
+                f"invalid/corrupt PDF structure: {e} (fallback also failed: {e2})"
+            ) from e2
 
     with open(txt_path, 'w', encoding='utf-8') as f:
         f.write('\n\n'.join(text_content))
