@@ -213,5 +213,34 @@ class EpubToTxtErrorClassificationTests(unittest.TestCase):
             self.assertIn("World content here", text)
 
 
+class CallApiBinaryDownloadTests(unittest.TestCase):
+    def test_body_containing_blank_lines_is_not_truncated(self):
+        import tempfile, threading, http.server
+        body = b"%PDF-1.4\nA\r\n\r\nB\n\nC\r\n\r\nstartxref\n0\n%%EOF"
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *a):
+                pass
+
+        srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        old = gs.KAVITA_URL
+        gs.KAVITA_URL = f"http://127.0.0.1:{srv.server_port}"
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                dest = Path(d) / "book.pdf"
+                self.assertTrue(gs.call_api("GET", "/x", download_path=dest))
+                self.assertEqual(dest.read_bytes(), body)
+        finally:
+            gs.KAVITA_URL = old
+            srv.shutdown()
+
+
 if __name__ == "__main__":
     unittest.main()

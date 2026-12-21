@@ -193,16 +193,22 @@ def call_api(method, path, params=None, json_data=None, auth_token=None, downloa
         raw_output = result.stdout
         
         # 拆分 Header 和 Body (二進位處理)
-        if b"\r\n\r\n" in raw_output:
-            parts = raw_output.rsplit(b"\r\n\r\n", 1)
-        elif b"\n\n" in raw_output:
-            parts = raw_output.rsplit(b"\n\n", 1)
-        else:
-            parts = [raw_output, b""]
-            
-        headers_last = parts[0].decode('utf-8', errors='ignore')
-        body = parts[1]
-        
+        # Headers always come FIRST, so split at the first blank line. (rsplit
+        # would cut binary bodies - e.g. PDFs - at their last "\r\n\r\n",
+        # leaving only the file tail.) With -L / 100-continue, several header
+        # blocks can be stacked; keep peeling while the body is another one.
+        def _split_once(data):
+            for sep in (b"\r\n\r\n", b"\n\n"):
+                if sep in data:
+                    h, b = data.split(sep, 1)
+                    return h, b
+            return data, b""
+
+        headers_last, body = _split_once(raw_output)
+        while body.startswith(b"HTTP/"):
+            headers_last, body = _split_once(body)
+        headers_last = headers_last.decode('utf-8', errors='ignore')
+
         # 提取最後一個狀態碼
         status_line = "Unknown Status"
         for line in reversed(headers_last.splitlines()):
