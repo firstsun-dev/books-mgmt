@@ -23,8 +23,9 @@
 ### Setup
 1.  **Install dependencies:**
     ```bash
-    uv sync
+    ./init.sh
     ```
+    It needs Python 3.14 and does not download it; if it is missing, run `uv python install 3.14` first.
 2.  **Configuration:**
     Copy `.env.example` to `.env` and fill in your Kavita server details:
     ```bash
@@ -33,11 +34,23 @@
     - `KAVITA_URL`: The full URL of your Kavita instance (e.g., `http://192.168.1.100:5000`).
     - `KAVITA_API_KEY`: Found in Kavita under `Settings -> 3rd Party Clients -> Auth Key`.
 
+### Verification
+```bash
+./init.sh --full
+```
+- Checks `uv.lock`, Python syntax and the unit tests. It needs no `.env` and contacts neither Kavita nor Google Drive.
+- `./init.sh --check` reports whether this worktree is ready. `./init.sh` prepares it and verifies nothing.
+- Exit code 3 means a check could not run: run `./init.sh` first. Do not set `HARNESS_EXTERNAL_ENV` or create markers to get past it.
+- Run `./init.sh` in each worktree. Never symlink or copy `.venv`.
+
 ### Running
 To manually trigger the synchronization:
 ```bash
 uv run kavita_manager.py
 ```
+
+**This changes live data.** `kavita_manager.py` also removes series from collections and deletes collections that have no matching
+folder; `gdrive_sync.py` uploads to Google Drive. Do not run either one, or dispatch their workflows, to test a change.
 
 ## Development Conventions
 

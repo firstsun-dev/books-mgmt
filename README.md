@@ -40,12 +40,18 @@
     ```bash
     curl -LsSf https://astral.sh/uv/install.sh | sh
     ```
-2.  **安裝依賴**：
+2.  **安裝依賴**（需要已安裝 Python 3.14；若沒有，先執行 `uv python install 3.14`）：
     ```bash
-    uv sync
+    ./init.sh
     ```
 3.  **配置環境變數**：
     將 `.env.example` 複製為 `.env` 並填入您的 Kavita 資訊。
+    只有實際執行同步時才需要；下面的驗證不需要。
+4.  **驗證變更**：
+    ```bash
+    ./init.sh --full
+    ```
+    檢查 `uv.lock` 是否與 `pyproject.toml` 一致、Python 語法，並執行單元測試；不會連線到 Kavita 或 Google Drive。結束碼 3 表示環境尚未就緒，請先執行 `./init.sh`。其他模式見 `./init.sh --help`。
 
 ### GitHub Actions 自動化設定
 請在 GitHub Repository 的 **Settings -> Secrets and variables -> Actions** 中設定以下內容：
@@ -73,6 +79,7 @@
 ## 📂 檔案結構
 - `kavita_manager.py`: 處理 Kavita 收藏同步的邏輯。
 - `gdrive_sync.py`: 處理下載、轉換與 GDrive 同步的核心腳本。
+- `init.sh`: 準備開發環境並執行驗證。
 - `tests/test_gdrive_sync.py`: 檔名安全化、下載驗證、格式判斷等離線單元測試（`uv run python -m unittest discover -s tests`，不需要網路）。
 - `.github/workflows/`: 定義自動化任務。
 - `pyproject.toml`: 專案依賴與設定。
