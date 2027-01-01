@@ -6,12 +6,17 @@ on:
     - cron: '0 0 * * *' # 每天凌晨執行一次
   workflow_dispatch: # 允許手動執行
 
+permissions:
+  contents: read
+
 jobs:
   sync:
     runs-on: self-hosted
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Install uv
         run: curl -LsSf https://astral.sh/uv/install.sh | sh

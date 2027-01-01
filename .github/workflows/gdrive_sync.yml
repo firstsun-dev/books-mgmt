@@ -6,18 +6,23 @@ on:
     - cron: '0 2 * * *' # 每天凌晨 2 點執行
   workflow_dispatch: # 允許手動執行
 
+permissions:
+  contents: read
+
 jobs:
   sync:
     runs-on: self-hosted
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Install uv
         run: curl -LsSf https://astral.sh/uv/install.sh | sh
 
       - name: Setup rclone
-        uses: firstsun-dev/.github/actions/setup-rclone@main
+        uses: firstsun-dev/.github/actions/setup-rclone@v2
         with:
           gdrive_client_id: ${{ secrets.GDRIVE_CLIENT_ID }}
           gdrive_client_secret: ${{ secrets.GDRIVE_CLIENT_SECRET }}
